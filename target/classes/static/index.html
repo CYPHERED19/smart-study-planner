@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartStudy Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ════════════════════════════════════════════════
+   DESIGN TOKENS — Noir AI Dark Theme
+════════════════════════════════════════════════ */
+:root {
+  /* Base */
+  --bg:          #050709;
+  --bg2:         #080b10;
+  --surface:     #0c1017;
+  --surface2:    #111620;
+  --surface3:    #161d2a;
+  --panel:       #0f1520;
+
+  /* Borders */
+  --border:      rgba(255,255,255,0.06);
+  --border2:     rgba(255,255,255,0.1);
+  --border3:     rgba(255,255,255,0.14);
+
+  /* Text */
+  --text:        #e2e8f4;
+  --text2:       #94a3b8;
+  --text3:       #5a6a82;
+
+  /* Accent — electric blue like Noir AI */
+  --blue:        #3b82f6;
+  --blue-dim:    rgba(59,130,246,0.15);
+  --blue-glow:   rgba(59,130,246,0.25);
+  --cyan:        #06b6d4;
+  --purple:      #8b5cf6;
+
+  /* Priority */
+  --critical:    #ef4444;
+  --critical-bg: rgba(239,68,68,0.1);
+  --high:        #f97316;
+  --high-bg:     rgba(249,115,22,0.1);
+  --medium:      #eab308;
+  --medium-bg:   rgba(234,179,8,0.1);
+  --low:         #22c55e;
+  --low-bg:      rgba(34,197,94,0.1);
+
+  /* Type */
+  --font:        'Plus Jakarta Sans', sans-serif;
+  --mono:        'JetBrains Mono', monospace;
+
+  /* Radii */
+  --r-sm:  6px;
+  --r-md:  10px;
+  --r-lg:  14px;
+  --r-xl:  18px;
+
+  /* Transitions */
+  --t: .18s ease;
+}
+
+/* ════════════════════════════════════════════════
+   RESET
+════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ── Ambient background ─────────────────────────────── */
+.bg-glow {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-glow-1 {
+  top: -300px; left: 50%;
+  transform: translateX(-50%);
+  width: 900px; height: 500px;
+  background: radial-gradient(ellipse, rgba(59,130,246,.07) 0%, transparent 65%);
+}
+
+.bg-glow-2 {
+  bottom: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(ellipse, rgba(139,92,246,.05) 0%, transparent 65%);
+}
+
+/* Subtle grid */
+.bg-grid {
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ════════════════════════════════════════════════
+   LAYOUT
+════════════════════════════════════════════════ */
+.app {
+  position: relative; z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ── Topbar ──────────────────────────────────────────── */
+.topbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(5,7,9,.8);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0; z-index: 100;
+}
+
+.topbar-logo {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.logo-mark {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  border-radius: 8px;
+  display: grid; place-items: center;
+  font-size: .9rem;
+  box-shadow: 0 0 18px var(--blue-glow);
+}
+
+.logo-text {
+  font-weight: 700;
+  font-size: .92rem;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+
+.logo-ver {
+  font-size: .65rem;
+  background: var(--blue-dim);
+  color: var(--blue);
+  border: 1px solid rgba(59,130,246,.25);
+  border-radius: 4px;
+  padding: .1rem .45rem;
+  font-family: var(--mono);
+  letter-spacing: .04em;
+}
+
+.topbar-nav {
+  display: flex; gap: 2rem;
+}
+
+.topbar-nav a {
+  font-size: .8rem;
+  color: var(--text3);
+  text-decoration: none;
+  font-weight: 500;
+  letter-spacing: .01em;
+  transition: color var(--t);
+}
+
+.topbar-nav a:hover, .topbar-nav a.active { color: var(--text); }
+
+.topbar-right {
+  display: flex; align-items: center; gap: .75rem;
+}
+
+.btn-primary {
+  display: flex; align-items: center; gap: .4rem;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: .45rem .9rem;
+  font-family: var(--font);
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: .01em;
+  transition: opacity var(--t), box-shadow var(--t);
+  box-shadow: 0 2px 14px var(--blue-glow);
+}
+
+.btn-primary:hover { opacity: .88; box-shadow: 0 2px 20px rgba(59,130,246,.45); }
+.btn-primary:active { opacity: .75; }
+
+/* ── Main shell: sidebar + content ──────────────────── */
+.shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Sidebar ─────────────────────────────────────────── */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0;
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+}
+
+.sidebar-section-title {
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text3);
+  padding: .75rem 1.1rem .35rem;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .55rem 1.1rem;
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  border-radius: 0;
+  transition: background var(--t), color var(--t);
+  border-left: 2px solid transparent;
+  text-decoration: none;
+}
+
+.sidebar-item:hover { background: var(--surface); color: var(--text2); }
+
+.sidebar-item.active {
+  background: var(--surface);
+  color: var(--text);
+  border-left-color: var(--blue);
+}
+
+.sidebar-item .si-icon {
+  width: 16px; text-align: center;
+  font-size: .9rem;
+  opacity: .7;
+}
+
+.sidebar-divider {
+  height: 1px;
+  background: var(--border);
+  margin: .6rem 0;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 1rem 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.credit-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: .6rem .75rem;
+  font-size: .72rem;
+  color: var(--text3);
+}
+
+.credit-bar strong {
+  display: block;
+  color: var(--text2);
+  font-weight: 600;
+  margin-bottom: .3rem;
+}
+
+.credit-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: .4rem;
+  overflow: hidden;
+}
+
+.credit-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  border-radius: 2px;
+  transition: width .5s ease;
+}
+
+/* ── Content area ────────────────────────────────────── */
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* ── Content header bar ────────────────────────────── */
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--text);
+}
+
+.page-sub {
+  font-size: .75rem;
+  color: var(--text3);
+  margin-top: .15rem;
+}
+
+/* ── Stats row ─────────────────────────────────────── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-item {
+  padding: .9rem 1.5rem;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.stat-item:last-child { border-right: none; }
+
+.stat-icon {
+  width: 34px; height: 34px;
+  border-radius: var(--r-sm);
+  display: grid; place-items: center;
+  font-size: .95rem;
+  flex-shrink: 0;
+}
+
+.stat-body {}
+
+.stat-val {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text);
+}
+
+.stat-label {
+  font-size: .68rem;
+  color: var(--text3);
+  margin-top: .2rem;
+  letter-spacing: .03em;
+}
+
+/* ── Two-column body ────────────────────────────────── */
+.body-cols {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── LEFT PANEL ─────────────────────────────────────── */
+.left-panel {
+  border-right: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  max-height: calc(100vh - 56px - 60px - 60px);
+}
+
+.panel-section {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-section:last-child { border-bottom: none; }
+
+.panel-section-title {
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: .9rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* ── Form ─────────────────────────────────────────── */
+.field { margin-bottom: .7rem; }
+
+.field label {
+  display: block;
+  font-size: .7rem;
+  font-weight: 600;
+  color: var(--text3);
+  margin-bottom: .35rem;
+  letter-spacing: .04em;
+}
+
+.field input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-sm);
+  padding: .55rem .8rem;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: .82rem;
+  outline: none;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+
+.field input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+}
+
+.field input::placeholder { color: var(--text3); }
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(.4); cursor: pointer;
+}
+
+.btn-add-subject {
+  width: 100%;
+  padding: .6rem;
+  background: var(--blue);
+  border: none;
+  border-radius: var(--r-sm);
+  color: #fff;
+  font-family: var(--font);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: .02em;
+  transition: opacity var(--t), box-shadow var(--t);
+  box-shadow: 0 2px 12px var(--blue-glow);
+  margin-top: .25rem;
+}
+
+.btn-add-subject:hover { opacity: .85; box-shadow: 0 2px 20px rgba(59,130,246,.4); }
+.btn-add-subject:active { opacity: .7; transform: translateY(1px); }
+
+/* ── Subject cards ───────────────────────────────────── */
+.subject-list {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.subj-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  animation: fadeIn .25s ease both;
+  transition: border-color var(--t);
+}
+
+.subj-card:hover { border-color: var(--border3); }
+
+/* Critical subject card gets a red left accent */
+.subj-card.is-critical { border-left: 2px solid var(--critical); }
+
+.subj-top {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .7rem .85rem .45rem;
+}
+
+.subj-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.subj-info { flex: 1; min-width: 0; }
+
+.subj-name {
+  font-weight: 600;
+  font-size: .85rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.subj-meta {
+  font-size: .68rem;
+  color: var(--text3);
+  margin-top: .12rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.prio-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .18rem .5rem;
+  border-radius: 4px;
+}
+
+.btn-rm {
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: .8rem;
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  border-radius: 4px;
+  transition: background var(--t), color var(--t);
+  flex-shrink: 0;
+}
+
+.btn-rm:hover { background: rgba(239,68,68,.12); color: var(--critical); }
+
+/* Progress bar */
+.subj-progress {
+  padding: 0 .85rem .4rem;
+}
+
+.prog-bar {
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.prog-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+}
+
+/* Completion buttons */
+.subj-completion {
+  padding: .5rem .85rem .75rem;
+  border-top: 1px solid var(--border);
+}
+
+.compl-label {
+  font-size: .62rem;
+  color: var(--text3);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: .45rem;
+  font-weight: 600;
+}
+
+.compl-btns {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: .3rem;
+}
+
+.cb {
+  padding: .42rem .15rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text3);
+  font-family: var(--font);
+  font-size: .68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .1rem;
+  line-height: 1;
+}
+
+.cb .ci { font-size: .85rem; }
+.cb .cl { font-size: .6rem; }
+
+.cb:hover { border-color: var(--border3); color: var(--text2); background: var(--surface3); transform: translateY(-1px); }
+
+.cb.active {
+  color: #fff;
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0,0,0,.3);
+}
+
+.cb[data-p="0"].active   { background: var(--surface3); color: var(--text3); border-color: var(--border3); box-shadow: none; transform: none; }
+.cb[data-p="25"].active  { background: var(--critical);  box-shadow: 0 3px 12px rgba(239,68,68,.35); }
+.cb[data-p="50"].active  { background: var(--high);      box-shadow: 0 3px 12px rgba(249,115,22,.35); }
+.cb[data-p="75"].active  { background: var(--medium);   color: #000; box-shadow: 0 3px 12px rgba(234,179,8,.35); }
+.cb[data-p="100"].active { background: var(--low);       box-shadow: 0 3px 12px rgba(34,197,94,.35); }
+
+/* ── RIGHT PANEL: 3-Day plan ─────────────────────────── */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.plan-header {
+  padding: .85rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.plan-title {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+
+.plan-sub {
+  font-size: .67rem;
+  color: var(--text3);
+  margin-top: .1rem;
+}
+
+.plan-legend {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.leg {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .65rem;
+  color: var(--text3);
+}
+
+.leg-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* 3 equal columns */
+.plan-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  overflow-y: auto;
+  align-items: start;
+}
+
+.day-col {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.day-col:last-child { border-right: none; }
+
+.day-col-header {
+  padding: .7rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.day-col-header.is-today {
+  background: rgba(59,130,246,.06);
+  border-bottom-color: rgba(59,130,246,.2);
+}
+
+.day-name {
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--text2);
+  letter-spacing: .02em;
+}
+
+.day-col-header.is-today .day-name { color: var(--blue); }
+
+.today-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 6px var(--blue);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.hours-chip {
+  font-size: .6rem;
+  font-family: var(--mono);
+  padding: .1rem .4rem;
+  border-radius: 3px;
+  background: rgba(59,130,246,.1);
+  color: var(--blue);
+  font-weight: 500;
+}
+
+.day-sessions {
+  padding: .75rem;
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  flex: 1;
+}
+
+/* Session card */
+.sess {
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  animation: fadeIn .3s ease both;
+  transition: border-color var(--t), box-shadow var(--t);
+}
+
+.sess:hover {
+  border-color: var(--border3);
+  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+}
+
+/* CRITICAL pulse border */
+.sess.is-critical {
+  border-color: rgba(239,68,68,.3);
+}
+
+.sess.is-critical:hover {
+  border-color: rgba(239,68,68,.5);
+  box-shadow: 0 4px 20px rgba(239,68,68,.1);
+}
+
+.sess-top {
+  padding: .65rem .8rem .45rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.sess-left { flex: 1; min-width: 0; }
+
+.sess-subj {
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sess-topic {
+  font-size: .66rem;
+  color: var(--text3);
+  margin-top: .2rem;
+  font-style: italic;
+}
+
+.sess-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .3rem;
+  flex-shrink: 0;
+}
+
+.hrs-badge {
+  font-family: var(--mono);
+  font-size: .7rem;
+  font-weight: 500;
+  padding: .18rem .5rem;
+  border-radius: 4px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.sess-body {
+  padding: 0 .8rem .65rem;
+}
+
+.sess-note {
+  font-size: .65rem;
+  color: var(--text3);
+  line-height: 1.5;
+  background: var(--surface2);
+  border-radius: var(--r-sm);
+  padding: .35rem .5rem;
+  margin-bottom: .45rem;
+}
+
+.sess-footer {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.sess-pct-bar {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.sess-pct-fill {
+  height: 100%;
+  border-radius: 2px;
+  opacity: .7;
+}
+
+.sess-pct-label {
+  font-size: .62rem;
+  font-family: var(--mono);
+  color: var(--text3);
+  white-space: nowrap;
+}
+
+/* CRITICAL badge in session */
+.crit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: .15rem .45rem;
+  border-radius: 3px;
+  background: rgba(239,68,68,.12);
+  color: var(--critical);
+  border: 1px solid rgba(239,68,68,.25);
+  animation: critPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes critPulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: .65; }
+}
+
+/* Free day */
+.free-day {
+  padding: 1.5rem .75rem;
+  text-align: center;
+  color: var(--text3);
+  font-size: .75rem;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  flex: 1;
+}
+
+.free-day .fd-icon { font-size: 1.8rem; opacity: .5; }
+
+/* ── Empty state ──────────────────────────────────────── */
+.empty-plan {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  color: var(--text3);
+  text-align: center;
+  gap: .75rem;
+}
+
+.empty-plan .ep-icon { font-size: 2.5rem; opacity: .4; }
+.empty-plan p { font-size: .8rem; line-height: 1.7; }
+
+/* ── Sidebar subject count badge ─── */
+.side-count {
+  margin-left: auto;
+  font-size: .65rem;
+  font-family: var(--mono);
+  background: var(--surface2);
+  color: var(--text3);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  padding: .05rem .35rem;
+}
+
+/* ════════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════════ */
+#toast {
+  position: fixed; bottom: 1.5rem; right: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--r-md);
+  padding: .7rem 1.1rem;
+  font-size: .78rem;
+  color: var(--text2);
+  z-index: 9999;
+  transform: translateY(130%);
+  opacity: 0;
+  transition: transform .25s cubic-bezier(.4,0,.2,1), opacity .25s;
+  pointer-events: none;
+  box-shadow: 0 8px 30px rgba(0,0,0,.45);
+  max-width: 260px;
+}
+
+#toast.show { transform: translateY(0); opacity: 1; }
+
+/* ════════════════════════════════════════════════
+   ANIMATIONS
+════════════════════════════════════════════════ */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse  { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+/* ════════════════════════════════════════════════
+   SCROLLBAR
+════════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ════════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .body-cols { grid-template-columns: 1fr; }
+  .left-panel { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+  .plan-cols { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+<!-- ── Auth-related styles ── -->
+<style>
+.user-chip {
+  display: flex; align-items: center; gap: .5rem;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: .3rem .65rem .3rem .45rem;
+  font-size: .75rem; color: var(--text2);
+  cursor: default;
+}
+
+.user-avatar {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  display: grid; place-items: center;
+  font-size: .65rem; color: #fff; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.btn-logout {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: .3rem .65rem;
+  font-family: var(--font); font-size: .72rem; font-weight: 500;
+  color: var(--text3); cursor: pointer;
+  transition: all .18s ease;
+}
+
+.btn-logout:hover {
+  border-color: var(--error);
+  color: var(--error);
+  background: rgba(239,68,68,.08);
+}
+
+/* Auth gate overlay */
+#auth-gate {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 9999;
+  display: grid; place-items: center;
+}
+
+#auth-gate .ag-inner {
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+}
+
+.ag-logo {
+  width: 50px; height: 50px;
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  border-radius: 14px;
+  display: grid; place-items: center;
+  font-size: 1.5rem;
+  box-shadow: 0 0 30px var(--blue-glow);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+#auth-gate p {
+  font-size: .8rem; color: var(--text3);
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+</style>
+</head>
+<body>
+
+<!-- Auth gate — shown while checking session -->
+<div id="auth-gate">
+  <div class="ag-inner">
+    <div class="ag-logo">🧠</div>
+    <p>Checking authentication…</p>
+  </div>
+</div>
+
+<!-- Ambient background -->
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+<div class="bg-grid"></div>
+
+<div class="app">
+
+  <!-- ══ TOPBAR ══════════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-mark">🧠</div>
+      <span class="logo-text">SmartStudy</span>
+      <span class="logo-ver">v3.0</span>
+    </div>
+
+    <nav class="topbar-nav">
+      <a href="#" class="active">Dashboard</a>
+      <a href="#">Subjects</a>
+      <a href="#">Analytics</a>
+      <a href="#">Settings</a>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="user-chip" id="user-chip">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <span id="user-email">Loading…</span>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- ══ SHELL ════════════════════════════════════════════════════ -->
+  <div class="shell">
+
+    <!-- ── Sidebar ────────────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="sidebar-section-title">Workspace</div>
+
+      <a class="sidebar-item active" href="#">
+        <span class="si-icon">📊</span> Dashboard
+      </a>
+      <a class="sidebar-item" href="#">
+        <span class="si-icon">📚</span> All Subjects
+        <span class="side-count" id="sb-count">0</span>
+      </a>
+      <a class="sidebar-item" href="#">
+        <span class="si-icon">📅</span> Study Plan
+      </a>
+      <a class="sidebar-item" href="#">
+        <span class="si-icon">📈</span> Progress
+      </a>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-title">Tools</div>
+
+      <a class="sidebar-item" href="#">
+        <span class="si-icon">⏱</span> Pomodoro
+      </a>
+      <a class="sidebar-item" href="#">
+        <span class="si-icon">🗒</span> Notes
+      </a>
+      <a class="sidebar-item" href="#">
+        <span class="si-icon">🔔</span> Reminders
+      </a>
+
+      <div class="sidebar-bottom">
+        <div class="credit-bar">
+          <strong id="sb-subj-label">0 Subjects</strong>
+          <div style="color:var(--text3);font-size:.68rem">
+            <span id="sb-avg">0%</span> average completion
+          </div>
+          <div class="credit-track">
+            <div class="credit-fill" id="sb-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div style="margin-top:.6rem;padding:.5rem .75rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:.68rem;color:var(--text3)">
+          Logged in as<br/>
+          <span id="sb-user-email" style="color:var(--text2);font-size:.7rem;word-break:break-all">…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Content ───────────────────────────────────────────── -->
+    <main class="content">
+
+      <!-- Content header -->
+      <div class="content-header">
+        <div>
+          <div class="page-title">Study Planner Dashboard</div>
+          <div class="page-sub">AI-powered 3-day schedule · Java Spring Boot backend</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.6rem">
+          <div style="font-size:.7rem;color:var(--text3);font-family:var(--mono);" id="hdr-date"></div>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-icon" style="background:rgba(59,130,246,.12);color:var(--blue)">📚</div>
+          <div class="stat-body">
+            <div class="stat-val" id="st-total">0</div>
+            <div class="stat-label">Total Subjects</div>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon" style="background:rgba(239,68,68,.12);color:var(--critical)">🔴</div>
+          <div class="stat-body">
+            <div class="stat-val" id="st-crit">0</div>
+            <div class="stat-label">Critical (≤7 days)</div>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon" style="background:rgba(34,197,94,.12);color:var(--low)">✅</div>
+          <div class="stat-body">
+            <div class="stat-val" id="st-avg">0%</div>
+            <div class="stat-label">Avg Completion</div>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon" style="background:rgba(234,179,8,.12);color:var(--medium)">⏱</div>
+          <div class="stat-body">
+            <div class="stat-val" id="st-hours">0h</div>
+            <div class="stat-label">Today's Study Load</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body columns -->
+      <div class="body-cols">
+
+        <!-- LEFT: Add + Subject list -->
+        <div class="left-panel">
+
+          <!-- Add form -->
+          <div class="panel-section">
+            <div class="panel-section-title">➕ Add Subject</div>
+            <div class="field">
+              <label>Subject Name</label>
+              <input type="text" id="inp-name" placeholder="e.g. Data Structures" maxlength="40"/>
+            </div>
+            <div class="field">
+              <label>Exam Date</label>
+              <input type="date" id="inp-date"/>
+            </div>
+            <button class="btn-add-subject" onclick="addSubject()">Add Subject →</button>
+          </div>
+
+          <!-- Subject list -->
+          <div class="panel-section" style="flex:1;overflow-y:auto">
+            <div class="panel-section-title">🗂 My Subjects</div>
+            <div class="subject-list" id="subject-list">
+              <div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:.8rem;line-height:1.7">
+                No subjects yet.<br/>Add one above to begin.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT: 3-day plan -->
+        <div class="right-panel">
+
+          <div class="plan-header">
+            <div>
+              <div class="plan-title">3-Day Study Plan</div>
+              <div class="plan-sub">Ordered by urgency · hours scale with completion</div>
+            </div>
+            <div class="plan-legend">
+              <div class="leg"><div class="leg-dot" style="background:var(--critical)"></div>Critical ≤7d</div>
+              <div class="leg"><div class="leg-dot" style="background:var(--high)"></div>High ≤14d</div>
+              <div class="leg"><div class="leg-dot" style="background:var(--medium)"></div>Medium</div>
+              <div class="leg"><div class="leg-dot" style="background:var(--low)"></div>Low</div>
+            </div>
+          </div>
+
+          <div class="plan-cols" id="plan-cols">
+            <div class="empty-plan">
+              <div class="ep-icon">📅</div>
+              <p>Add subjects to generate<br/>your 3-day smart study plan.</p>
+            </div>
+          </div>
+
+        </div>
+
+      </div><!-- /body-cols -->
+    </main>
+  </div><!-- /shell -->
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<!-- ════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════ -->
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+'use strict';
+
+// ── Supabase ──────────────────────────────────────────────
+const SUPABASE_URL = "https://zhtxhlafyuvddduhmsii.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpodHhobGFmeXV2ZGRkdWhtc2lpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0Nzg0MjEsImV4cCI6MjA4ODA1NDQyMX0.RNXyD5xReHS4qj4yC8huTJni_d1UBAXxhYNrHLbeLXU";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── Auth guard ────────────────────────────────────────────
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (!data?.session) {
+    window.location.href = '/login.html';
+    return;
+  }
+
+  // User is logged in — show the app
+  const user  = data.session.user;
+  const email = user.email || 'User';
+  const initials = email.charAt(0).toUpperCase();
+
+  // Update topbar
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-email').textContent  = email.length > 20 ? email.substring(0, 18) + '…' : email;
+
+  // Update sidebar
+  document.getElementById('sb-user-email').textContent = email;
+
+  // Hide auth gate
+  document.getElementById('auth-gate').style.display = 'none';
+})();
+
+// ── Logout ────────────────────────────────────────────────
+async function logout() {
+  await sb.auth.signOut();
+  window.location.href = '/login.html';
+}
+</script>
+
+<script>
+'use strict';
+const API = '/api';
+const $ = id => document.getElementById(id);
+
+/* ── Date header ─────────────────────────────────────── */
+const now = new Date();
+$('hdr-date').textContent = now.toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+$('inp-date').min = now.toISOString().split('T')[0];
+
+/* ── Toast ───────────────────────────────────────────── */
+let _tt;
+function toast(msg, err = false) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.borderLeftColor = err ? 'var(--critical)' : 'var(--blue)';
+  el.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ── Helpers ─────────────────────────────────────────── */
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function pColor(label) {
+  return ({CRITICAL:'var(--critical)',HIGH:'var(--high)',MEDIUM:'var(--medium)',LOW:'var(--low)',PAST:'var(--text3)'})[label] || 'var(--text3)';
+}
+
+function pBg(label) {
+  return ({CRITICAL:'var(--critical-bg)',HIGH:'var(--high-bg)',MEDIUM:'var(--medium-bg)',LOW:'var(--low-bg)'})[label] || 'var(--surface2)';
+}
+
+const STEPS = [
+  {p:0,   icon:'○', lbl:'0%'},
+  {p:25,  icon:'◔', lbl:'25%'},
+  {p:50,  icon:'◑', lbl:'50%'},
+  {p:75,  icon:'◕', lbl:'75%'},
+  {p:100, icon:'●', lbl:'100%'},
+];
+
+/* ── API ─────────────────────────────────────────────── */
+async function apiFetch(path, opts = {}) {
+  try {
+    const r = await fetch(API + path, { headers: {'Content-Type':'application/json'}, ...opts });
+    if (!r.ok) throw new Error(await r.text() || r.statusText);
+    if (r.status === 204) return null;
+    return await r.json();
+  } catch(e) { toast('⚠ ' + e.message, true); return null; }
+}
+
+/* ── Add ─────────────────────────────────────────────── */
+async function addSubject() {
+  const name = $('inp-name').value.trim();
+  const date = $('inp-date').value;
+  if (!name) { toast('Enter a subject name.', true); return; }
+  if (!date) { toast('Pick an exam date.', true); return; }
+  const s = await apiFetch('/subjects', { method:'POST', body: JSON.stringify({name, examDate: date}) });
+  if (s) { $('inp-name').value = ''; toast('✓ ' + name + ' added'); await refresh(); }
+}
+
+/* ── Delete ──────────────────────────────────────────── */
+async function del(id, name) {
+  await apiFetch('/subjects/' + id, {method:'DELETE'});
+  toast('Removed "' + name + '"');
+  await refresh();
+}
+
+/* ── Set completion ──────────────────────────────────── */
+async function setCompl(id, pct) {
+  const r = await apiFetch('/subjects/' + id + '/completion', {
+    method: 'PATCH', body: JSON.stringify({completionPercent: pct})
+  });
+  if (r) {
+    toast(pct === 100 ? '🎉 Marked complete!' : 'Progress → ' + pct + '%');
+    await refresh();
+  }
+}
+
+/* ── Render subjects ─────────────────────────────────── */
+function renderSubjects(subjects) {
+  const list = $('subject-list');
+  if (!subjects.length) {
+    list.innerHTML = `<div style="text-align:center;padding:1.5rem;color:var(--text3);font-size:.8rem;line-height:1.7">No subjects yet.<br/>Add one above to begin.</div>`;
+    return;
+  }
+
+  list.innerHTML = subjects.map(s => {
+    const pc   = pColor(s.priority?.label);
+    const pb   = pBg(s.priority?.label);
+    const pl   = s.priority?.label || '—';
+    const col  = s.color || pc;
+    const days = s.daysUntilExam;
+    const ds   = days < 0 ? 'Passed' : days === 0 ? 'Today!' : days + 'd left';
+    const done = s.completionPercent;
+    const isCrit = pl === 'CRITICAL';
+
+    const btns = STEPS.map(step =>
+      `<button class="cb ${done===step.p?'active':''}" data-p="${step.p}"
+        onclick="setCompl('${s.id}',${step.p})" title="${step.lbl}">
+        <span class="ci">${step.icon}</span>
+        <span class="cl">${step.lbl}</span>
+      </button>`
+    ).join('');
+
+    return `<div class="subj-card ${isCrit?'is-critical':''}">
+      <div class="subj-top">
+        <div class="subj-dot" style="background:${col}"></div>
+        <div class="subj-info">
+          <div class="subj-name">${esc(s.name)}</div>
+          <div class="subj-meta">
+            📅 ${s.examDate}
+            <span>·</span>
+            <span>${ds}</span>
+          </div>
+        </div>
+        <span class="prio-tag" style="background:${pb};color:${pc}">
+          ${isCrit?'🔴 ':''}${pl}
+        </span>
+        <button class="btn-rm" onclick="del('${s.id}','${esc(s.name)}')" title="Remove">✕</button>
+      </div>
+      <div class="subj-progress">
+        <div class="prog-bar">
+          <div class="prog-fill" style="width:${done}%;background:${col}"></div>
+        </div>
+      </div>
+      <div class="subj-completion">
+        <div class="compl-label">Completion Progress</div>
+        <div class="compl-btns">${btns}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Render 3-day plan ───────────────────────────────── */
+function renderPlan(days) {
+  const cols = $('plan-cols');
+
+  const anySession = days.some(d => d.sessions?.length > 0);
+
+  if (!days.length || (!anySession && days.every(d => !d.sessions?.length))) {
+    // Check if all subjects are 100% done
+    cols.innerHTML = `<div class="empty-plan">
+      <div class="ep-icon">🎯</div>
+      <p>Add subjects to generate<br/>your 3-day smart study plan.</p>
+    </div>`;
+    return;
+  }
+
+  cols.innerHTML = days.map(day => {
+    const totalH = day.sessions.reduce((a, s) => a + s.recommendedHours, 0);
+    const hdrCls = day.today ? 'day-col-header is-today' : 'day-col-header';
+
+    const sessHtml = day.sessions.length
+      ? day.sessions.map(s => buildSess(s)).join('')
+      : `<div class="free-day">
+          <div class="fd-icon">☀️</div>
+          <div style="font-weight:600;color:var(--text2)">Free Day</div>
+          <div style="font-size:.7rem">All caught up — rest well.</div>
+         </div>`;
+
+    return `<div class="day-col">
+      <div class="${hdrCls}">
+        <div class="day-name">${day.dayLabel}</div>
+        <div style="display:flex;align-items:center;gap:.45rem">
+          ${totalH > 0 ? `<span class="hours-chip">${totalH}h</span>` : ''}
+          ${day.today ? '<div class="today-dot"></div>' : ''}
+        </div>
+      </div>
+      <div class="day-sessions">${sessHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildSess(s) {
+  const pc      = pColor(s.priority?.label);
+  const pb      = pBg(s.priority?.label);
+  const col     = s.subjectColor || pc;
+  const done    = s.completionPercent;
+  const rem     = s.remainingPercent;
+  const isCrit  = s.priority?.label === 'CRITICAL';
+  const dStr    = s.daysUntilExam === 1 ? '1 day' : s.daysUntilExam + ' days';
+
+  const critTag = isCrit
+    ? `<div class="crit-badge">🔴 Critical · ${dStr}</div>`
+    : '';
+
+  return `<div class="sess ${isCrit?'is-critical':''}">
+    <div class="sess-top">
+      <div class="sess-left">
+        <div class="sess-subj" style="color:${col}">${esc(s.subjectName)}</div>
+        <div class="sess-topic">${esc(s.topic)}</div>
+      </div>
+      <div class="sess-right">
+        <span class="hrs-badge" style="background:${col}">${s.recommendedHours}h</span>
+        ${!isCrit && s.daysUntilExam > 0 ? `<span style="font-size:.6rem;color:var(--text3);font-family:var(--mono)">${dStr}</span>` : ''}
+      </div>
+    </div>
+    <div class="sess-body">
+      ${critTag}
+      <div class="sess-note" style="margin-top:${isCrit?'.35rem':'0'}">${esc(s.urgencyNote)}</div>
+      <div class="sess-footer">
+        <div class="sess-pct-bar">
+          <div class="sess-pct-fill" style="width:${done}%;background:${col}"></div>
+        </div>
+        <span class="sess-pct-label">${rem}% left</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── Stats ───────────────────────────────────────────── */
+function renderStats(subjects, plan) {
+  const total = subjects.length;
+  const crit  = subjects.filter(s => s.priority?.label === 'CRITICAL').length;
+  const avg   = total ? Math.round(subjects.reduce((a,s) => a + s.completionPercent, 0) / total) : 0;
+  const today = plan?.find(d => d.today);
+  const hrs   = today ? today.sessions.reduce((a,s) => a + s.recommendedHours, 0) : 0;
+
+  $('st-total').textContent  = total;
+  $('st-crit').textContent   = crit;
+  $('st-avg').textContent    = avg + '%';
+  $('st-hours').textContent  = hrs + 'h';
+  $('sb-count').textContent  = total;
+  $('sb-subj-label').textContent = total + ' Subject' + (total !== 1 ? 's' : '');
+  $('sb-avg').textContent    = avg + '%';
+  $('sb-fill').style.width   = avg + '%';
+}
+
+/* ── Refresh ─────────────────────────────────────────── */
+async function refresh() {
+  const [subjects, plan] = await Promise.all([apiFetch('/subjects'), apiFetch('/plan')]);
+  if (subjects) renderSubjects(subjects);
+  if (plan)     renderPlan(plan);
+  renderStats(subjects || [], plan || []);
+}
+
+/* ── Enter key ───────────────────────────────────────── */
+['inp-name','inp-date'].forEach(id => {
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') addSubject(); });
+});
+
+/* ── Init ────────────────────────────────────────────── */
+refresh();
+</script>
+</body>
+</html>

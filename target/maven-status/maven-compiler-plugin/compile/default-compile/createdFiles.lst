@@ -1,0 +1,9 @@
+com\studyplanner\StudyPlannerApplication.class
+com\studyplanner\controller\StudyPlanController.class
+com\studyplanner\service\SubjectService.class
+com\studyplanner\controller\SubjectController.class
+com\studyplanner\model\Subject.class
+com\studyplanner\model\DayPlan.class
+com\studyplanner\service\StudyPlanService.class
+com\studyplanner\model\Priority.class
+com\studyplanner\model\StudySession.class
